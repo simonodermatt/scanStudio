@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canon LiDE 400 · Scan-Studio (sdev)</title>
+<style>
+  :root {
+    --bg: #0f141b;
+    --card: #171e28;
+    --card2: #1d2633;
+    --border: #2a3647;
+    --text: #e6edf5;
+    --muted: #93a3b8;
+    --accent: #f59e0b;
+    --accent2: #3b82f6;
+    --ok: #22c55e;
+    --err: #ef4444;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 18px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+  .brand small { color: var(--muted); font-size: 0.85rem; }
+  .hdr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    background: var(--card2); border: 1px solid var(--border);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.busy { background: var(--accent); animation: pulse 1s infinite; }
+  .dot.err { background: var(--err); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .link-btn {
+    color: var(--text); text-decoration: none; font-size: 0.85rem; font-weight: 600;
+    padding: 7px 12px; border-radius: 10px; background: var(--card2); border: 1px solid var(--border);
+  }
+  .link-btn:hover { border-color: var(--accent2); }
+
+  .tabs {
+    display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .tab {
+    flex: 1; min-width: 240px; cursor: pointer; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); border-radius: var(--radius);
+    padding: 14px 16px; text-align: left; transition: 0.15s;
+  }
+  .tab strong { display: block; font-size: 1.02rem; }
+  .tab span { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .tab.active-solar { border-color: var(--accent); background: rgba(245, 158, 11, 0.1); }
+  .tab.active-normal { border-color: var(--accent2); background: rgba(59, 130, 246, 0.12); }
+
+  .panel { display: none; }
+  .panel.active { display: grid; grid-template-columns: 1fr 370px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) {
+    .panel.active { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  .notice {
+    padding: 11px 14px; border-radius: 10px; font-size: 0.86rem; margin-bottom: 14px;
+    background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a;
+  }
+  .notice.blue {
+    background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); color: #bfdbfe;
+  }
+
+  .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .preset-btn {
+    cursor: pointer; padding: 10px 8px; border-radius: 10px; text-align: center;
+    background: var(--card2); border: 1px solid var(--border); color: var(--text);
+    font-size: 0.86rem; font-weight: 600; transition: 0.12s;
+  }
+  .preset-btn small { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+  .preset-btn.selected { border-color: var(--accent); background: rgba(245, 158, 11, 0.16); color: #fff; }
+  .preset-btn.selected-blue { border-color: var(--accent2); background: rgba(59, 130, 246, 0.18); color: #fff; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; padding: 9px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-size: 0.92rem;
+  }
+  .field { margin-bottom: 12px; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--text); cursor: pointer; margin: 10px 0 14px; }
+  .chk input { width: 17px; height: 17px; accent-color: var(--accent); }
+
+  .est {
+    font-size: 0.83rem; color: var(--muted); background: var(--card2);
+    padding: 9px 12px; border-radius: 9px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  }
+  .est strong { color: var(--text); }
+
+  .btn {
+    width: 100%; cursor: pointer; border: none; border-radius: 11px;
+    padding: 13px 16px; font-size: 0.98rem; font-weight: 700; transition: 0.15s;
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-solar { background: var(--accent); color: #111827; }
+  .btn-solar:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-blue { background: var(--accent2); color: #fff; }
+  .btn-blue:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-sec {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    padding: 10px 14px; font-size: 0.9rem; font-weight: 600; margin-bottom: 12px;
+  }
+  .btn-sec:hover:not(:disabled) { border-color: var(--accent2); }
+
+  /* Visual Scanner Bed & Interactive Crop */
+  .bed-wrap {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .bed-stage {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    aspect-ratio: 216 / 297;
+    background: #0b0f14;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+  }
+  .bed-stage img {
+    width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none;
+  }
+  .bed-placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: var(--muted);
+    font-size: 0.88rem; text-align: center; padding: 20px; pointer-events: none;
+  }
+  .corner-mark {
+    position: absolute; top: 6px; left: 6px; font-size: 0.72rem; font-weight: 700;
+    background: rgba(15, 20, 27, 0.85); color: var(--accent); padding: 3px 7px;
+    border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.5); pointer-events: none; z-index: 4;
+  }
+  .crop-box {
+    position: absolute;
+    border: 2px solid var(--accent2);
+    background: rgba(59, 130, 246, 0.16);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.48);
+    cursor: move;
+    z-index: 3;
+  }
+  .crop-box.solar-box {
+    border-color: var(--accent);
+    background: rgba(245, 158, 11, 0.16);
+    cursor: default;
+  }
+  .crop-label {
+    position: absolute; bottom: 4px; right: 6px; font-size: 0.74rem; font-weight: 700;
+    background: rgba(15, 20, 27, 0.82); color: #fff; padding: 2px 6px; border-radius: 5px;
+    pointer-events: none;
+  }
+  .handle {
+    position: absolute; width: 16px; height: 16px; background: #fff;
+    border: 2px solid var(--accent2); border-radius: 4px; z-index: 5;
+  }
+  .handle.nw { top: -8px; left: -8px; cursor: nwse-resize; }
+  .handle.ne { top: -8px; right: -8px; cursor: nesw-resize; }
+  .handle.sw { bottom: -8px; left: -8px; cursor: nesw-resize; }
+  .handle.se { bottom: -8px; right: -8px; cursor: nwse-resize; }
+
+  .status-banner {
+    margin-top: 18px; padding: 14px 16px; border-radius: var(--radius);
+    background: var(--card); border: 1px solid var(--border);
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .status-banner.show { display: flex; }
+  .status-banner.busy { border-color: var(--accent); background: rgba(245, 158, 11, 0.08); }
+  .status-banner.done { border-color: var(--ok); background: rgba(34, 197, 94, 0.08); }
+  .status-banner.err { border-color: var(--err); background: rgba(239, 68, 68, 0.1); }
+
+  .history { margin-top: 22px; }
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .hist-item {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 11px 14px; border-radius: 11px;
+    background: var(--card2); border: 1px solid var(--border);
+  }
+  .hist-meta strong { display: block; font-size: 0.92rem; word-break: break-all; }
+  .hist-meta span { font-size: 0.8rem; color: var(--muted); }
+  .hist-verified { color: #86efac !important; font-weight: 600; }
+  .hist-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .small-btn {
+    padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border);
+  }
+  .small-btn:hover { border-color: var(--accent2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Canon LiDE 400 · Scan-Studio</h1>
+      <small>Echtes 48-Bit Roh-TIFF &amp; Ausschnitt-Scan direkt ins Kunst-Archiv</small>
+    </div>
+    <div class="hdr-right">
+      <div class="badge" id="scannerBadge" title="Klicken zum Aktualisieren" style="cursor:pointer" onclick="pollStatus(true)">
+        <span class="dot" id="scannerDot"></span>
+        <span id="scannerText">Prüfe Scanner...</span>
+      </div>
+      <a class="link-btn" id="fbHeaderLink" href="#" target="_blank">📁 FileBrowser</a>
+      <a class="link-btn" id="homeHeaderLink" href="#" target="_blank">🏠 myHome</a>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active-solar" id="tabSolar" onclick="switchTab('solar')">
+      <strong>☀️ Solarografie (Direktscan)</strong>
+      <span>Ohne Vorscan · Garantiert unverändertes 48-Bit / 1200-DPI Roh-TIFF</span>
+    </button>
+    <button class="tab" id="tabNormal" onclick="switchTab('normal')">
+      <strong>🖼️ Normaler Scan (mit Vorschau &amp; Zuschnitt)</strong>
+      <span>75-DPI-Vorschau · Rahmen per Maus aufziehen · TIFF / PNG / JPEG</span>
+    </button>
+  </div>
+
+  <!-- PANEL 1: SOLAROGRAFIE -->
+  <section class="panel active" id="panelSolar">
+    <div class="card">
+      <h2>☀️ Solarografie-Direktscan</h2>
+      <div class="notice">
+        <strong>Kein belichtender Vorscan:</strong> Papier einfach bündig an der <strong>oberen linken Scanner-Ecke (0, 0 mm)</strong> anlegen, Format wählen und direkt starten. Das TIFF wird 1:1 unverändert direkt vom Scanner gespeichert.
+      </div>
+
+      <label>Papier- / Dosenformat (ab Ecke oben links)</label>
+      <div class="presets" id="solarPresets">
+        <button class="preset-btn" data-w="100" data-h="150" onclick="setSolarPreset(100,150,this)">10 × 15 cm<small>100 × 150 mm</small></button>
+        <button class="preset-btn selected" data-w="130" data-h="180" onclick="setSolarPreset(130,180,this)">13 × 18 cm<small>130 × 180 mm</small></button>
+        <button class="preset-btn" data-w="148" data-h="210" onclick="setSolarPreset(148,210,this)">DIN A5<small>148 × 210 mm</small></button>
+        <button class="preset-btn" data-w="216" data-h="297" onclick="setSolarPreset(216,297,this)">DIN A4 voll<small>216 × 297 mm</small></button>
+      </div>
+
+      <div class="grid4 field">
+        <div><label>Links (mm)</label><input type="number" id="sL" value="0" min="0" max="210" step="1" oninput="updateSolarUI()"></div>
+        <div><label>Oben (mm)</label><input type="number" id="sT" value="0" min="0" max="290" step="1" oninput="updateSolarUI()"></div>
+        <div><label>Breite (mm)</label><input type="number" id="sX" value="130" min="10" max="216" step="1" oninput="updateSolarUI()"></div>
+        <div><label>Höhe (mm)</label><input type="number" id="sY" value="180" min="10" max="297" step="1" oninput="updateSolarUI()"></div>
+      </div>
+
+      <div class="grid2 field">
+        <div>
+          <label>Auflösung (DPI)</label>
+          <select id="sDpi" onchange="updateSolarUI()">
+            <option value="600">600 DPI</option>
+            <option value="1200" selected>1200 DPI (Empfohlen)</option>
+            <option value="2400">2400 DPI (sehr groß)</option>
+          </select>
+        </div>
+        <div>
+          <label>Farbtiefe</label>
+          <select id="sMode" onchange="updateSolarUI()">
+            <option value="48 bits color" selected>48-Bit Farbe (3 × 16 Bit)</option>
+            <option value="16 bits gray">16-Bit Graustufen</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2 field">
+        <div>
+          <label>Zielordner (in FileBrowser)</label>
+          <select id="sFolder"></select>
+        </div>
+        <div>
+          <label>Titel / Standort (optional)</label>
+          <input type="text" id="sName" placeholder="z. B. Luzern_See_6Monate">
+        </div>
+      </div>
+
+      <label class="chk">
+        <input type="checkbox" id="sPreviewJpg" checked>
+        <span>Zusätzlich kleine Browser-Vorschau (<code>_preview.jpg</code>) neben dem unveränderten 48-Bit-TIFF speichern</span>
+      </label>
+
+      <div class="est">
+        <span>Scanbereich: <strong id="sDimsTxt">130 × 180 mm</strong></span>
+        <span>Geschätzte TIFF-Größe: <strong id="sSizeTxt">~312 MB</strong></span>
+      </div>
+
+      <button class="btn btn-solar" id="btnSolarScan" onclick="startSolarScan()">
+        ☀️ Solarografie jetzt scannen (48-Bit Roh-TIFF)
+      </button>
+    </div>
+
+    <div class="card bed-wrap">
+      <h2 style="align-self:flex-start">Scannerfläche (A4 · 216 × 297 mm)</h2>
+      <div class="bed-stage" id="solarStage">
+        <div class="corner-mark">↖ Ecke 0, 0 mm (Anlage)</div>
+        <div class="crop-box solar-box" id="solarBox">
+          <div class="crop-label" id="solarBoxLbl">130 × 180 mm</div>
+        </div>
+      </div>
+      <p style="font-size:0.8rem;color:var(--muted);margin:10px 0 0;text-align:center">
+        Markierter Bereich wird direkt ohne Vorscan eingelesen.
+      </p>
+    </div>
+  </section>
+
+  <!-- PANEL 2: NORMALER SCAN MIT VORSCHAU & CROP -->
+  <section class="panel" id="panelNormal">
+    <div class="card bed-wrap">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">Vorschau &amp; Ausschnitt</h2>
+        <button class="btn btn-sec" style="width:auto;margin:0" id="btnPreview" onclick="startPreview()">
+          🔍 Vorschau scannen (75 DPI)
+        </button>
+      </div>
+
+      <div class="bed-stage" id="normalStage">
+        <div class="corner-mark">↖ 0, 0 mm</div>
+        <img id="previewImg" alt="" style="display:none">
+        <div class="bed-placeholder" id="previewPlaceholder">
+          Klicke oben auf <strong>„Vorschau scannen“</strong>,<br>
+          um dein Bild zu sehen und den Ausschnitt mit der Maus aufzuziehen.<br><br>
+          <small>Du kannst den blauen Rahmen auch schon jetzt frei ziehen.</small>
+        </div>
+        <div class="crop-box" id="cropBox">
+          <div class="handle nw" data-h="nw"></div>
+          <div class="handle ne" data-h="ne"></div>
+          <div class="handle sw" data-h="sw"></div>
+          <div class="handle se" data-h="se"></div>
+          <div class="crop-label" id="cropBoxLbl">216 × 297 mm</div>
+        </div>
+      </div>
+
+      <div class="presets" style="width:100%;max-width:390px;margin-top:12px;margin-bottom:0">
+        <button class="preset-btn" onclick="setCropMm(0,0,216,297)">A4 voll</button>
+        <button class="preset-btn" onclick="setCropMm(0,0,148,210)">A5</button>
+        <button class="preset-btn" onclick="setCropMm(0,0,130,180)">13×18</button>
+        <button class="preset-btn" onclick="setCropMm(0,0,100,150)">10×15</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🖼️ Scan-Einstellungen</h2>
+      <div class="notice blue">
+        Ziehe im Vorschaubild den blauen Rahmen (oder die 4 Ecken), um deinen exakten Ausschnitt festzulegen.
+      </div>
+
+      <div class="grid4 field">
+        <div><label>Links</label><input type="number" id="nL" value="0" min="0" max="210" step="1" oninput="syncCropFromInputs()"></div>
+        <div><label>Oben</label><input type="number" id="nT" value="0" min="0" max="290" step="1" oninput="syncCropFromInputs()"></div>
+        <div><label>Breite</label><input type="number" id="nX" value="216" min="10" max="216" step="1" oninput="syncCropFromInputs()"></div>
+        <div><label>Höhe</label><input type="number" id="nY" value="297" min="10" max="297" step="1" oninput="syncCropFromInputs()"></div>
+      </div>
+
+      <div class="grid2 field">
+        <div>
+          <label>Auflösung (DPI)</label>
+          <select id="nDpi" onchange="updateNormalEstimate()">
+            <option value="150">150 DPI (Entwurf)</option>
+            <option value="300" selected>300 DPI (Standard / Foto)</option>
+            <option value="600">600 DPI (Hohe Details)</option>
+            <option value="1200">1200 DPI (Archiv)</option>
+          </select>
+        </div>
+        <div>
+          <label>Farbmodus</label>
+          <select id="nMode" onchange="updateNormalEstimate()">
+            <option value="Color" selected>Farbe (24-Bit)</option>
+            <option value="48 bits color">48-Bit Farbe (Archiv)</option>
+            <option value="Gray">Graustufen (8-Bit)</option>
+            <option value="16 bits gray">Graustufen (16-Bit)</option>
+            <option value="Lineart">Schwarz-Weiß (Strich)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2 field">
+        <div>
+          <label>Dateiformat</label>
+          <select id="nFmt" onchange="updateNormalEstimate()">
+            <option value="tiff" selected>TIFF (verlustfrei)</option>
+            <option value="png">PNG (verlustfrei)</option>
+            <option value="jpeg">JPEG (kompakt, 8-Bit)</option>
+          </select>
+        </div>
+        <div>
+          <label>Zielordner</label>
+          <select id="nFolder"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Dateiname / Titel (optional)</label>
+        <input type="text" id="nName" placeholder="z. B. Zeichnung_Skizze">
+      </div>
+
+      <div class="est">
+        <span>Ausschnitt: <strong id="nDimsTxt">216 × 297 mm</strong></span>
+        <span>Geschätzt: <strong id="nSizeTxt">~26 MB</strong></span>
+      </div>
+
+      <button class="btn btn-blue" id="btnNormalScan" onclick="startNormalScan()">
+        🖼️ Ausschnitt jetzt scannen
+      </button>
+    </div>
+  </section>
+
+  <!-- LIVE STATUS BANNER -->
+  <div class="status-banner" id="statusBanner">
+    <div>
+      <strong id="bannerTitle">Scan läuft...</strong>
+      <div id="bannerSub" style="font-size:0.85rem;color:var(--muted)"></div>
+    </div>
+    <div id="bannerActions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <section class="card history">
+    <h2>Letzte Scans</h2>
+    <div class="history-list" id="historyList">
+      <div style="color:var(--muted);font-size:0.88rem">Noch keine Scans über diese Oberfläche durchgeführt.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+const BED_W = 216, BED_H = 297;
+const DEFAULT_FB_URL = `${window.location.protocol}//${window.location.hostname}:8443`;
+const DEFAULT_HOME_URL = `${window.location.protocol}//${window.location.hostname}`;
+document.getElementById("fbHeaderLink").href = DEFAULT_FB_URL;
+document.getElementById("homeHeaderLink").href = DEFAULT_HOME_URL;
+
+let state = {
+  busy: false,
+  scannerReady: false,
+  filebrowserUrl: DEFAULT_FB_URL,
+  lastPreviewTs: null,
+  foldersLoaded: false,
+  crop: { l: 0, t: 0, x: 216, y: 297 }
+};
+
+function switchTab(which) {
+  document.getElementById("tabSolar").className = "tab" + (which === "solar" ? " active-solar" : "");
+  document.getElementById("tabNormal").className = "tab" + (which === "normal" ? " active-normal" : "");
+  document.getElementById("panelSolar").className = "panel" + (which === "solar" ? " active" : "");
+  document.getElementById("panelNormal").className = "panel" + (which === "normal" ? " active" : "");
+  if (which === "normal") renderCropBox();
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function fmtSize(bytes) {
+  if (bytes >= 1024*1024*1024) return (bytes / (1024*1024*1024)).toFixed(2) + " GB";
+  if (bytes >= 1024*1024) return (bytes / (1024*1024)).toFixed(1) + " MB";
+  return Math.round(bytes / 1024) + " KB";
+}
+
+function estimateBytes(wMm, hMm, dpi, mode, fmt) {
+  const pxW = (wMm / 25.4) * dpi;
+  const pxH = (hMm / 25.4) * dpi;
+  let bpp = 3;
+  if (mode === "48 bits color") bpp = 6;
+  else if (mode === "16 bits gray") bpp = 2;
+  else if (mode === "Gray") bpp = 1;
+  else if (mode === "Lineart") bpp = 0.125;
+  let raw = pxW * pxH * bpp;
+  if (fmt === "jpeg") raw *= 0.12;
+  else if (fmt === "png") raw *= 0.65;
+  return raw;
+}
+
+/* ---- SOLAROGRAFIE ---- */
+function setSolarPreset(w, h, btn) {
+  document.getElementById("sL").value = 0;
+  document.getElementById("sT").value = 0;
+  document.getElementById("sX").value = w;
+  document.getElementById("sY").value = h;
+  document.querySelectorAll("#solarPresets .preset-btn").forEach(b => b.classList.remove("selected"));
+  if (btn) btn.classList.add("selected");
+  updateSolarUI();
+}
+
+function updateSolarUI() {
+  let l = clamp(parseFloat(document.getElementById("sL").value) || 0, 0, BED_W - 10);
+  let t = clamp(parseFloat(document.getElementById("sT").value) || 0, 0, BED_H - 10);
+  let x = clamp(parseFloat(document.getElementById("sX").value) || 130, 10, BED_W - l);
+  let y = clamp(parseFloat(document.getElementById("sY").value) || 180, 10, BED_H - t);
+  let dpi = parseInt(document.getElementById("sDpi").value, 10);
+  let mode = document.getElementById("sMode").value;
+
+  const box = document.getElementById("solarBox");
+  box.style.left = (l / BED_W * 100) + "%";
+  box.style.top = (t / BED_H * 100) + "%";
+  box.style.width = (x / BED_W * 100) + "%";
+  box.style.height = (y / BED_H * 100) + "%";
+  document.getElementById("solarBoxLbl").textContent = `${Math.round(x)} × ${Math.round(y)} mm`;
+  document.getElementById("sDimsTxt").textContent = `${Math.round(x)} × ${Math.round(y)} mm`;
+  document.getElementById("sSizeTxt").textContent = "~" + fmtSize(estimateBytes(x, y, dpi, mode, "tiff"));
+}
+
+/* ---- NORMAL CROP ---- */
+function setCropMm(l, t, x, y) {
+  l = clamp(l, 0, BED_W - 10);
+  t = clamp(t, 0, BED_H - 10);
+  x = clamp(x, 10, BED_W - l);
+  y = clamp(y, 10, BED_H - t);
+  state.crop = { l, t, x, y };
+  document.getElementById("nL").value = Math.round(l);
+  document.getElementById("nT").value = Math.round(t);
+  document.getElementById("nX").value = Math.round(x);
+  document.getElementById("nY").value = Math.round(y);
+  renderCropBox();
+  updateNormalEstimate();
+}
+
+function syncCropFromInputs() {
+  setCropMm(
+    parseFloat(document.getElementById("nL").value) || 0,
+    parseFloat(document.getElementById("nT").value) || 0,
+    parseFloat(document.getElementById("nX").value) || BED_W,
+    parseFloat(document.getElementById("nY").value) || BED_H
+  );
+}
+
+function renderCropBox() {
+  const { l, t, x, y } = state.crop;
+  const box = document.getElementById("cropBox");
+  box.style.left = (l / BED_W * 100) + "%";
+  box.style.top = (t / BED_H * 100) + "%";
+  box.style.width = (x / BED_W * 100) + "%";
+  box.style.height = (y / BED_H * 100) + "%";
+  document.getElementById("cropBoxLbl").textContent = `${Math.round(x)} × ${Math.round(y)} mm`;
+}
+
+function updateNormalEstimate() {
+  const { x, y } = state.crop;
+  const dpi = parseInt(document.getElementById("nDpi").value, 10);
+  const mode = document.getElementById("nMode").value;
+  const fmt = document.getElementById("nFmt").value;
+  document.getElementById("nDimsTxt").textContent = `${Math.round(x)} × ${Math.round(y)} mm`;
+  document.getElementById("nSizeTxt").textContent = "~" + fmtSize(estimateBytes(x, y, dpi, mode, fmt));
+}
+
+// Interactive mouse + touch crop dragging
+(function initCropInteraction() {
+  const stage = document.getElementById("normalStage");
+  const box = document.getElementById("cropBox");
+  let drag = null;
+
+  function toMm(clientX, clientY) {
+    const r = stage.getBoundingClientRect();
+    return {
+      x: clamp((clientX - r.left) / r.width * BED_W, 0, BED_W),
+      y: clamp((clientY - r.top) / r.height * BED_H, 0, BED_H)
+    };
+  }
+
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    stage.setPointerCapture(e.pointerId);
+    const p = toMm(e.clientX, e.clientY);
+    const handle = e.target.dataset && e.target.dataset.h;
+    if (handle) {
+      drag = { type: handle, start: p, orig: { ...state.crop } };
+    } else if (e.target === box) {
+      drag = { type: "move", start: p, orig: { ...state.crop } };
+    } else {
+      drag = { type: "new", start: p };
+    }
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const p = toMm(e.clientX, e.clientY);
+    if (drag.type === "new") {
+      const l = Math.min(drag.start.x, p.x);
+      const t = Math.min(drag.start.y, p.y);
+      const x = Math.max(10, Math.abs(p.x - drag.start.x));
+      const y = Math.max(10, Math.abs(p.y - drag.start.y));
+      setCropMm(l, t, Math.min(x, BED_W - l), Math.min(y, BED_H - t));
+    } else if (drag.type === "move") {
+      const dx = p.x - drag.start.x;
+      const dy = p.y - drag.start.y;
+      const l = clamp(drag.orig.l + dx, 0, BED_W - drag.orig.x);
+      const t = clamp(drag.orig.t + dy, 0, BED_H - drag.orig.y);
+      setCropMm(l, t, drag.orig.x, drag.orig.y);
+    } else {
+      let { l, t, x, y } = drag.orig;
+      let r = l + x, b = t + y;
+      if (drag.type.includes("w")) l = clamp(p.x, 0, r - 10);
+      if (drag.type.includes("e")) r = clamp(p.x, l + 10, BED_W);
+      if (drag.type.includes("n")) t = clamp(p.y, 0, b - 10);
+      if (drag.type.includes("s")) b = clamp(p.y, t + 10, BED_H);
+      setCropMm(l, t, r - l, b - t);
+    }
+  });
+
+  const endDrag = () => { drag = null; };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+})();
+
+/* ---- API CALLS ---- */
+async function postJson(url, payload) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {})
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Anfrage fehlgeschlagen");
+  return data;
+}
+
+async function startSolarScan() {
+  try {
+    await postJson("/api/scan", {
+      workflow: "solarografie",
+      mode: document.getElementById("sMode").value,
+      resolution: parseInt(document.getElementById("sDpi").value, 10),
+      format: "tiff",
+      l: parseFloat(document.getElementById("sL").value) || 0,
+      t: parseFloat(document.getElementById("sT").value) || 0,
+      x: parseFloat(document.getElementById("sX").value) || 130,
+      y: parseFloat(document.getElementById("sY").value) || 180,
+      target_dir: document.getElementById("sFolder").value,
+      name: document.getElementById("sName").value,
+      make_preview_jpg: document.getElementById("sPreviewJpg").checked
+    });
+    pollStatus(false);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function startPreview() {
+  try {
+    await postJson("/api/preview", {});
+    pollStatus(false);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function startNormalScan() {
+  try {
+    await postJson("/api/scan", {
+      workflow: "normal",
+      mode: document.getElementById("nMode").value,
+      resolution: parseInt(document.getElementById("nDpi").value, 10),
+      format: document.getElementById("nFmt").value,
+      l: state.crop.l,
+      t: state.crop.t,
+      x: state.crop.x,
+      y: state.crop.y,
+      target_dir: document.getElementById("nFolder").value,
+      name: document.getElementById("nName").value,
+      make_preview_jpg: false
+    });
+    pollStatus(false);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+function populateFolders(folders) {
+  ["sFolder", "nFolder"].forEach((id) => {
+    const sel = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = "";
+    folders.forEach((f) => {
+      const opt = document.createElement("option");
+      opt.value = f;
+      opt.textContent = f ? ("Kunst / " + f) : "Kunst (Hauptordner)";
+      sel.appendChild(opt);
+    });
+    if (prev && folders.includes(prev)) sel.value = prev;
+    else if (folders.includes("Scans_Eingang")) sel.value = "Scans_Eingang";
+  });
+  state.foldersLoaded = true;
+}
+
+function renderHistory(items) {
+  const el = document.getElementById("historyList");
+  if (!items || items.length === 0) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:0.88rem">Noch keine Scans über diese Oberfläche durchgeführt.</div>';
+    return;
+  }
+  el.innerHTML = items.map((it) => {
+    const v = it.verified || {};
+    const verTxt = v.summary ? `✓ ${v.summary}${v.width_px ? ` · ${v.width_px}×${v.height_px} px` : ""}` : `${it.mode}`;
+    const fbDir = `${state.filebrowserUrl}/files/Kunst/${encodeURIComponent(it.rel_dir || "").replace(/%2F/g, "/")}`;
+    const dlUrl = `/api/download?path=${encodeURIComponent(it.rel_path)}`;
+    const prevBtn = it.preview_rel_path
+      ? `<a class="small-btn" href="/api/download?path=${encodeURIComponent(it.preview_rel_path)}">🖼️ Vorschau-JPG</a>` : "";
+    return `
+      <div class="hist-item">
+        <div class="hist-meta">
+          <strong>${it.filename}</strong>
+          <span class="hist-verified">${verTxt}</span>
+          <span> · ${it.resolution} DPI · ${it.dims_mm} · ${fmtSize(it.size_bytes)} · Ordner: <code>${it.rel_dir || "/"}</code> · ${it.timestamp}</span>
+        </div>
+        <div class="hist-actions">
+          ${it.exists ? `<a class="small-btn" href="${dlUrl}">⬇️ Download</a>` : `<span style="font-size:0.8rem;color:var(--muted)">Verschoben/gelöscht</span>`}
+          ${prevBtn}
+          <a class="small-btn" href="${fbDir}" target="_blank">📁 FileBrowser</a>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function pollStatus(forceRefresh) {
+  try {
+    const res = await fetch("/api/status" + (forceRefresh ? "?refresh=1" : ""));
+    const d = await res.json();
+    state.scannerReady = d.scanner_ready;
+    state.busy = d.job.busy;
+    state.filebrowserUrl = d.filebrowser_url || state.filebrowserUrl;
+    document.getElementById("fbHeaderLink").href = state.filebrowserUrl;
+
+    if (!state.foldersLoaded && d.folders) populateFolders(d.folders);
+
+    // Header badge
+    const dot = document.getElementById("scannerDot");
+    const txt = document.getElementById("scannerText");
+    if (d.job.busy) {
+      dot.className = "dot busy";
+      txt.textContent = `Scannt... (${Math.round(d.job.elapsed_sec)} s)`;
+    } else if (d.scanner_ready) {
+      dot.className = "dot ok";
+      txt.textContent = "Canon LiDE 400 bereit";
+    } else {
+      dot.className = "dot err";
+      txt.textContent = "Scanner nicht erkannt";
+    }
+
+    // Buttons enabled/disabled
+    const dis = d.job.busy || !d.scanner_ready;
+    document.getElementById("btnSolarScan").disabled = dis;
+    document.getElementById("btnNormalScan").disabled = dis;
+    document.getElementById("btnPreview").disabled = dis;
+
+    // Preview image
+    if (d.job.preview_ts && d.job.preview_ts !== state.lastPreviewTs) {
+      state.lastPreviewTs = d.job.preview_ts;
+      const img = document.getElementById("previewImg");
+      img.src = "/api/preview.jpg?t=" + d.job.preview_ts;
+      img.style.display = "block";
+      document.getElementById("previewPlaceholder").style.display = "none";
+    }
+
+    // Status banner
+    const banner = document.getElementById("statusBanner");
+    const bTitle = document.getElementById("bannerTitle");
+    const bSub = document.getElementById("bannerSub");
+    const bAct = document.getElementById("bannerActions");
+    if (d.job.busy) {
+      banner.className = "status-banner show busy";
+      bTitle.textContent = d.job.message;
+      bSub.textContent = `Laufzeit: ${Math.round(d.job.elapsed_sec)} Sekunden – bitte Scanner-Deckel geschlossen lassen.`;
+      bAct.innerHTML = "";
+    } else if (d.job.stage === "error") {
+      banner.className = "status-banner show err";
+      bTitle.textContent = d.job.message || "Fehler";
+      bSub.textContent = d.job.error || "";
+      bAct.innerHTML = "";
+    } else if (d.job.stage === "done" && d.job.kind === "scan" && d.job.result) {
+      const r = d.job.result;
+      const v = r.verified || {};
+      banner.className = "status-banner show done";
+      bTitle.textContent = `✓ Scan gespeichert: ${r.filename}`;
+      bSub.textContent = `${v.summary ? v.summary + " · " : ""}${r.resolution} DPI · ${fmtSize(r.size_bytes)} · Ziel: Kunst/${r.rel_dir}`;
+      bAct.innerHTML = `
+        <a class="small-btn" href="/api/download?path=${encodeURIComponent(r.rel_path)}">⬇️ Download</a>
+        <a class="small-btn" href="${state.filebrowserUrl}/files/Kunst/${encodeURIComponent(r.rel_dir || "").replace(/%2F/g, "/")}" target="_blank">📁 In FileBrowser öffnen</a>`;
+    } else if (d.job.stage === "done" && d.job.kind === "preview") {
+      banner.className = "status-banner show done";
+      bTitle.textContent = "✓ Vorschau aktualisiert";
+      bSub.textContent = "Ziehe jetzt den blauen Rahmen auf deinen gewünschten Ausschnitt.";
+      bAct.innerHTML = "";
+    } else {
+      banner.className = "status-banner";
+    }
+
+    renderHistory(d.history);
+  } catch (e) {
+    // ignore transient poll errors
+  }
+}
+
+updateSolarUI();
+renderCropBox();
+updateNormalEstimate();
+pollStatus(true);
+setInterval(() => pollStatus(false), 1500);
+</script>
+</body>
+</html>
