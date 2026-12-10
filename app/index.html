@@ -410,6 +410,11 @@
         <input type="text" id="nName" placeholder="z. B. Zeichnung_Skizze">
       </div>
 
+      <label class="chk" id="nPreviewWrap">
+        <input type="checkbox" id="nPreviewJpg" checked style="accent-color:var(--accent2)">
+        <span>Zusätzlich kleine Browser-Vorschau (<code>_preview.jpg</code>) für FileBrowser speichern</span>
+      </label>
+
       <div class="est">
         <span>Ausschnitt: <strong id="nDimsTxt">216 × 297 mm</strong></span>
         <span>Geschätzt: <strong id="nSizeTxt">~26 MB</strong></span>
@@ -555,6 +560,7 @@ function updateNormalEstimate() {
   const fmt = document.getElementById("nFmt").value;
   document.getElementById("nDimsTxt").textContent = `${Math.round(x)} × ${Math.round(y)} mm`;
   document.getElementById("nSizeTxt").textContent = "~" + fmtSize(estimateBytes(x, y, dpi, mode, fmt));
+  document.getElementById("nPreviewWrap").style.display = (fmt === "tiff") ? "flex" : "none";
 }
 
 // Interactive mouse + touch crop dragging
@@ -671,7 +677,7 @@ async function startNormalScan() {
       y: state.crop.y,
       target_dir: document.getElementById("nFolder").value,
       name: document.getElementById("nName").value,
-      make_preview_jpg: false
+      make_preview_jpg: (document.getElementById("nFmt").value === "tiff" && document.getElementById("nPreviewJpg").checked)
     });
     pollStatus(false);
   } catch (err) {
