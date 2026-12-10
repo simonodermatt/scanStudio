@@ -14,6 +14,9 @@ Schlanke Web-Oberfläche für den **Canon CanoScan LiDE 400** (über `sane-pixma
   - Schneller 75-DPI-Vorschau-Scan der gesamten A4-Fläche.
   - Ausschnitt-Rahmen direkt per Maus oder Touch aufziehen, verschieben und an den Ecken anpassen.
   - Auflösung (`150`–`1200 DPI`), Farbmodus (`Color`, `48 bits color`, `Gray`, `16 bits gray`, `Lineart`) und Dateiformat (`TIFF`, `PNG`, `JPEG`) frei wählbar.
+- **Drehen, Begradigen & Nach-Zuschneiden (volle Farbtiefe via `libvips`):**
+  - Verlustfreies `90° / 180° / 270°`-Drehen direkt beim Scannen.
+  - Interaktiver Browser-Editor nach dem Scan (`90°`-Drehung, Fein-Begradigen `±15°` mit Hilfsgitter und Zuschnitt-Rahmen), standardmäßig als neue `_edited`-Kopie (Original bleibt unberührt, 48-Bit-TIFF bleibt 16 Bit/Kanal).
 - **Direkte Ablage:** Speichert direkt in auswählbare Zielordner unter `/srv/kunst` (z. B. `Scans_Eingang`, `Solargrafie/2026`) mit direktem Download und Link in FileBrowser.
 
 ## Host-Voraussetzungen (Ubuntu / Linux)

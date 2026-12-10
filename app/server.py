@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = int(os.environ.get("SCAN_PORT", "8083"))
 OUTPUT_ROOT = os.path.realpath(os.environ.get("SCAN_OUTPUT_ROOT", "/srv/kunst"))
 DATA_DIR = os.path.realpath(os.environ.get("SCAN_DATA_DIR", "/data"))
+THUMBS_DIR = os.path.join(DATA_DIR, "thumbs")
 FILEBROWSER_URL = os.environ.get("FILEBROWSER_URL", "").rstrip("/")
 HISTORY_PATH = os.path.join(DATA_DIR, "history.json")
 PREVIEW_PATH = os.path.join(DATA_DIR, "preview.jpg")
@@ -30,13 +32,15 @@ ALLOWED_MODES = {
 }
 ALLOWED_RESOLUTIONS = {75, 150, 300, 600, 1200, 2400, 4800}
 ALLOWED_FORMATS = {"tiff", "png", "jpeg"}
+ALLOWED_ROTATIONS = {0, 90, 180, 270}
 
 os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(THUMBS_DIR, exist_ok=True)
 
 state_lock = threading.Lock()
 job_state = {
     "busy": False,
-    "kind": None,        # "scan" | "preview"
+    "kind": None,        # "scan" | "preview" | "edit"
     "stage": "idle",     # idle | scanning | processing | done | error
     "message": "Bereit",
     "started_at": None,
@@ -58,9 +62,8 @@ def load_history():
         with open(HISTORY_PATH, "r", encoding="utf-8") as f:
             items = json.load(f)
             if isinstance(items, list):
-                # Keep only entries whose file still exists (or show existence flag)
                 out = []
-                for it in items[:30]:
+                for it in items[:40]:
                     rel = it.get("rel_path", "")
                     full = safe_resolve_target(rel) if rel else None
                     it["exists"] = bool(full and os.path.isfile(full))
@@ -71,10 +74,12 @@ def load_history():
     return []
 
 
-def save_history_entry(entry):
+def save_history_entry(entry, replace_rel_path=None):
     items = load_history()
+    if replace_rel_path:
+        items = [it for it in items if it.get("rel_path") != replace_rel_path]
     items.insert(0, entry)
-    items = items[:30]
+    items = items[:40]
     tmp = HISTORY_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False, indent=2)
@@ -101,7 +106,7 @@ def list_folders():
             folders.append(rel.replace(os.sep, "/"))
         if depth >= 2:
             dirs[:] = []
-    # Put Scans_Eingang first, then Solargrafie/*, then rest
+
     def sort_key(p):
         if p == "Scans_Eingang":
             return (0, p)
@@ -179,6 +184,19 @@ def parse_tiffinfo(path):
     return info
 
 
+def get_vips_dimensions(path):
+    proc = subprocess.run(
+        ["vipsheader", "-f", "width", "-f", "height", path],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"Konnte Bildmaße nicht lesen: {proc.stderr.strip()}")
+    lines = [l.strip() for l in proc.stdout.splitlines() if l.strip()]
+    return int(lines[0]), int(lines[1])
+
+
 def sanitize_name(name):
     name = (name or "").strip()
     name = re.sub(r"[^A-Za-z0-9äöüÄÖÜß._ -]+", "_", name)
@@ -198,13 +216,18 @@ def unique_filepath(folder, stem, ext):
         idx += 1
 
 
-def convert_to_jpeg(src_tif, dst_jpg, quality=92, max_dim=None):
-    # libvips handles 16-bit RGB (48-bit), 16-bit gray, 8-bit RGB, 8-bit gray cleanly!
+def run_vips(cmd, timeout=300):
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Bildverarbeitung fehlgeschlagen: {proc.stderr.strip()}")
+
+
+def convert_to_jpeg(src_path, dst_jpg, quality=92, max_dim=None):
     if max_dim:
         cmd = [
             "vips",
             "thumbnail",
-            src_tif,
+            src_path,
             f"{dst_jpg}[Q={quality},strip]",
             str(max_dim),
             "--size", "down",
@@ -213,20 +236,33 @@ def convert_to_jpeg(src_tif, dst_jpg, quality=92, max_dim=None):
         cmd = [
             "vips",
             "jpegsave",
-            src_tif,
+            src_path,
             dst_jpg,
             "--Q", str(quality),
         ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-    if proc.returncode != 0:
-        raise RuntimeError(f"JPEG-Konvertierung fehlgeschlagen: {proc.stderr.strip()}")
+    run_vips(cmd, timeout=240)
 
 
-def convert_to_png(src_tif, dst_png):
-    cmd = ["vips", "pngsave", src_tif, dst_png, "--compression", "6"]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-    if proc.returncode != 0:
-        raise RuntimeError(f"PNG-Konvertierung fehlgeschlagen: {proc.stderr.strip()}")
+def convert_to_png(src_path, dst_png):
+    run_vips(["vips", "pngsave", src_path, dst_png, "--compression", "6"], timeout=300)
+
+
+def get_or_build_thumb(full_path):
+    st = os.stat(full_path)
+    key = hashlib.sha256(f"{full_path}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()[:20]
+    thumb_path = os.path.join(THUMBS_DIR, f"{key}.jpg")
+    if not os.path.isfile(thumb_path):
+        tmp = thumb_path + f".{uuid.uuid4().hex[:6]}.tmp.jpg"
+        try:
+            convert_to_jpeg(full_path, tmp, quality=88, max_dim=1600)
+            os.replace(tmp, thumb_path)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+    return thumb_path
 
 
 def run_preview_worker(device):
@@ -306,6 +342,7 @@ def run_scan_worker(device, params):
 
     final_path = unique_filepath(target_dir_abs, stem, ext)
     tmp_raw_tif = os.path.join(target_dir_abs, f".scanning_{uuid.uuid4().hex[:8]}.tif")
+    tmp_rot_tif = os.path.join(target_dir_abs, f".rotating_{uuid.uuid4().hex[:8]}.tif")
 
     try:
         with state_lock:
@@ -334,6 +371,14 @@ def run_scan_worker(device, params):
         if not os.path.exists(tmp_raw_tif) or os.path.getsize(tmp_raw_tif) < 128:
             raise RuntimeError("Scanner hat eine leere Datei geliefert.")
 
+        rotation = params.get("rotation", 0)
+        if rotation in (90, 180, 270):
+            with state_lock:
+                job_state["stage"] = "processing"
+                job_state["message"] = f"Dreht verlustfrei um {rotation}°..."
+            run_vips(["vips", "rot", tmp_raw_tif, tmp_rot_tif, f"d{rotation}"], timeout=300)
+            os.replace(tmp_rot_tif, tmp_raw_tif)
+
         verified = parse_tiffinfo(tmp_raw_tif)
         preview_rel = None
 
@@ -342,7 +387,6 @@ def run_scan_worker(device, params):
             job_state["message"] = "Datei wird gespeichert & geprüft..."
 
         if params["format"] == "tiff":
-            # Raw untouched TIFF straight from scanimage!
             os.replace(tmp_raw_tif, final_path)
             if params.get("make_preview_jpg"):
                 prev_stem = os.path.splitext(os.path.basename(final_path))[0] + "_preview"
@@ -360,6 +404,8 @@ def run_scan_worker(device, params):
         rel_path = os.path.relpath(final_path, OUTPUT_ROOT).replace(os.sep, "/")
         rel_dir = os.path.dirname(rel_path)
 
+        w_mm, h_mm = (params["y"], params["x"]) if rotation in (90, 270) else (params["x"], params["y"])
+
         entry = {
             "id": uuid.uuid4().hex[:12],
             "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -371,7 +417,7 @@ def run_scan_worker(device, params):
             "mode": params["mode"],
             "resolution": params["resolution"],
             "format": params["format"],
-            "dims_mm": f"{params['x']:.0f}×{params['y']:.0f} mm",
+            "dims_mm": f"{w_mm:.0f}×{h_mm:.0f} mm",
             "crop": {"l": params["l"], "t": params["t"], "x": params["x"], "y": params["y"]},
             "verified": verified,
             "exists": True,
@@ -385,17 +431,162 @@ def run_scan_worker(device, params):
             job_state["finished_at"] = time.time()
             job_state["result"] = entry
     except Exception as e:
-        if os.path.exists(tmp_raw_tif):
-            try:
-                os.remove(tmp_raw_tif)
-            except OSError:
-                pass
         with state_lock:
             job_state["busy"] = False
             job_state["stage"] = "error"
             job_state["message"] = "Scan fehlgeschlagen"
             job_state["error"] = str(e)
             job_state["finished_at"] = time.time()
+    finally:
+        for p in (tmp_raw_tif, tmp_rot_tif):
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
+
+def run_edit_worker(params):
+    src_abs = safe_resolve_target(params["rel_path"])
+    src_dir = os.path.dirname(src_abs)
+    src_base = os.path.basename(src_abs)
+    stem, ext_dot = os.path.splitext(src_base)
+    ext = ext_dot.lstrip(".").lower()
+
+    rot90 = params["rot90"]
+    fine_angle = params["fine_angle"]
+    cx, cy, cw, ch = params["crop_x"], params["crop_y"], params["crop_w"], params["crop_h"]
+    overwrite = params["overwrite"]
+    make_preview_jpg = params["make_preview_jpg"]
+
+    tmp_files = []
+    try:
+        cur = src_abs
+        if rot90 in (90, 180, 270):
+            with state_lock:
+                job_state["message"] = f"Dreht Bild um {rot90}° (verlustfrei)..."
+            nxt = os.path.join(DATA_DIR, f"edit_{uuid.uuid4().hex[:8]}_rot.v")
+            tmp_files.append(nxt)
+            run_vips(["vips", "rot", cur, nxt, f"d{rot90}"], timeout=300)
+            cur = nxt
+
+        if abs(fine_angle) >= 0.05:
+            with state_lock:
+                job_state["message"] = f"Begradigt Bild um {fine_angle:+.1f}°..."
+            nxt = os.path.join(DATA_DIR, f"edit_{uuid.uuid4().hex[:8]}_ang.v")
+            tmp_files.append(nxt)
+            run_vips(["vips", "rotate", cur, nxt, f"{fine_angle:.2f}"], timeout=300)
+            cur = nxt
+
+        w, h = get_vips_dimensions(cur)
+        need_crop = (cx > 0.001 or cy > 0.001 or cw < 0.999 or ch < 0.999)
+        if need_crop:
+            left = max(0, min(w - 10, int(round(cx * w))))
+            top = max(0, min(h - 10, int(round(cy * h))))
+            crop_w = max(10, min(w - left, int(round(cw * w))))
+            crop_h = max(10, min(h - top, int(round(ch * h))))
+            with state_lock:
+                job_state["message"] = f"Schneidet zu ({crop_w}×{crop_h} px)..."
+            nxt = os.path.join(DATA_DIR, f"edit_{uuid.uuid4().hex[:8]}_crop.v")
+            tmp_files.append(nxt)
+            run_vips(["vips", "crop", cur, nxt, str(left), str(top), str(crop_w), str(crop_h)], timeout=300)
+            cur = nxt
+
+        if cur == src_abs:
+            raise RuntimeError("Keine Änderung gewählt (weder Drehung noch Zuschnitt).")
+
+        if overwrite:
+            dst_abs = src_abs
+        else:
+            clean_stem = re.sub(r"_edited(?:_\d+)?$", "", stem)
+            dst_abs = unique_filepath(src_dir, f"{clean_stem}_edited", ext)
+
+        tmp_out = os.path.join(src_dir, f".editing_{uuid.uuid4().hex[:8]}.{ext}")
+        tmp_files.append(tmp_out)
+
+        with state_lock:
+            job_state["message"] = "Speichert bearbeitete Datei (volle Farbtiefe)..."
+
+        if ext in ("tif", "tiff"):
+            run_vips(["vips", "tiffsave", cur, tmp_out], timeout=300)
+        elif ext == "png":
+            convert_to_png(cur, tmp_out)
+        elif ext in ("jpg", "jpeg"):
+            convert_to_jpeg(cur, tmp_out, quality=95)
+        else:
+            run_vips(["vips", "copy", cur, tmp_out], timeout=300)
+
+        os.replace(tmp_out, dst_abs)
+        if tmp_out in tmp_files:
+            tmp_files.remove(tmp_out)
+
+        verified = parse_tiffinfo(dst_abs) if ext in ("tif", "tiff") else {}
+        if not verified:
+            fw, fh = get_vips_dimensions(dst_abs)
+            verified = {"width_px": fw, "height_px": fh}
+
+        preview_rel = None
+        if ext in ("tif", "tiff") and make_preview_jpg:
+            dst_stem = os.path.splitext(os.path.basename(dst_abs))[0]
+            if overwrite:
+                prev_abs = os.path.join(src_dir, f"{dst_stem}_preview.jpg")
+            else:
+                prev_abs = unique_filepath(src_dir, f"{dst_stem}_preview", "jpg")
+            convert_to_jpeg(dst_abs, prev_abs, quality=90, max_dim=2200)
+            preview_rel = os.path.relpath(prev_abs, OUTPUT_ROOT).replace(os.sep, "/")
+
+        # Preserve resolution/mode metadata from previous history item if known
+        old_hist = next((it for it in load_history() if it.get("rel_path") == params["rel_path"]), None)
+        res_dpi = verified.get("dpi_x") or (old_hist.get("resolution") if old_hist else 0)
+        mode_str = (old_hist.get("mode") if old_hist else ext.upper())
+
+        rel_path = os.path.relpath(dst_abs, OUTPUT_ROOT).replace(os.sep, "/")
+        rel_dir = os.path.dirname(rel_path)
+        size_bytes = os.path.getsize(dst_abs)
+
+        w_px = verified.get("width_px", 0)
+        h_px = verified.get("height_px", 0)
+        dims_label = f"{w_px}×{h_px} px"
+        if res_dpi and w_px and h_px:
+            dims_label = f"{(w_px / res_dpi * 25.4):.0f}×{(h_px / res_dpi * 25.4):.0f} mm"
+
+        entry = {
+            "id": uuid.uuid4().hex[:12],
+            "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "filename": os.path.basename(dst_abs),
+            "rel_path": rel_path,
+            "rel_dir": rel_dir,
+            "preview_rel_path": preview_rel,
+            "size_bytes": size_bytes,
+            "mode": mode_str,
+            "resolution": res_dpi,
+            "format": "tiff" if ext in ("tif", "tiff") else ("jpeg" if ext in ("jpg", "jpeg") else ext),
+            "dims_mm": dims_label,
+            "verified": verified,
+            "exists": True,
+        }
+        save_history_entry(entry, replace_rel_path=(params["rel_path"] if overwrite else None))
+
+        with state_lock:
+            job_state["busy"] = False
+            job_state["stage"] = "done"
+            job_state["message"] = f"Bearbeitet gespeichert: {entry['filename']}"
+            job_state["finished_at"] = time.time()
+            job_state["result"] = entry
+    except Exception as e:
+        with state_lock:
+            job_state["busy"] = False
+            job_state["stage"] = "error"
+            job_state["message"] = "Bearbeitung fehlgeschlagen"
+            job_state["error"] = str(e)
+            job_state["finished_at"] = time.time()
+    finally:
+        for p in tmp_files:
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
 
 
 class ScannerHandler(BaseHTTPRequestHandler):
@@ -464,6 +655,26 @@ class ScannerHandler(BaseHTTPRequestHandler):
             self.wfile.write(data)
             return
 
+        if path == "/api/thumb":
+            qs = urllib.parse.parse_qs(parsed.query)
+            rel = qs.get("path", [""])[0]
+            full = safe_resolve_target(rel)
+            if not full or not os.path.isfile(full):
+                return self.send_json(404, {"error": "Datei nicht gefunden."})
+            try:
+                thumb = get_or_build_thumb(full)
+                with open(thumb, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as e:
+                return self.send_json(500, {"error": str(e)})
+            return
+
         if path == "/api/download":
             qs = urllib.parse.parse_qs(parsed.query)
             rel = qs.get("path", [""])[0]
@@ -497,7 +708,7 @@ class ScannerHandler(BaseHTTPRequestHandler):
                 return self.send_json(503, {"error": "Canon LiDE 400 wurde nicht gefunden. Ist er per USB angeschlossen?"})
             with state_lock:
                 if job_state["busy"]:
-                    return self.send_json(409, {"error": "Es läuft bereits ein Scan-Vorgang."})
+                    return self.send_json(409, {"error": "Es läuft bereits ein Vorgang."})
                 job_state.update({
                     "busy": True,
                     "kind": "preview",
@@ -526,10 +737,13 @@ class ScannerHandler(BaseHTTPRequestHandler):
 
             try:
                 resolution = int(body.get("resolution", 1200))
+                rotation = int(body.get("rotation", 0))
             except Exception:
-                return self.send_json(400, {"error": "Ungültige Auflösung."})
+                return self.send_json(400, {"error": "Ungültige Auflösung oder Drehung."})
             if resolution not in ALLOWED_RESOLUTIONS:
                 return self.send_json(400, {"error": f"Auflösung nicht unterstützt: {resolution}"})
+            if rotation not in ALLOWED_ROTATIONS:
+                return self.send_json(400, {"error": f"Drehung nicht unterstützt: {rotation}"})
 
             fmt = str(body.get("format", "tiff")).lower()
             if fmt not in ALLOWED_FORMATS:
@@ -556,6 +770,7 @@ class ScannerHandler(BaseHTTPRequestHandler):
                 "workflow": str(body.get("workflow", "normal")),
                 "mode": mode,
                 "resolution": resolution,
+                "rotation": rotation,
                 "format": fmt,
                 "l": round(l, 2),
                 "t": round(t, 2),
@@ -568,7 +783,7 @@ class ScannerHandler(BaseHTTPRequestHandler):
 
             with state_lock:
                 if job_state["busy"]:
-                    return self.send_json(409, {"error": "Es läuft bereits ein Scan-Vorgang."})
+                    return self.send_json(409, {"error": "Es läuft bereits ein Vorgang."})
                 job_state.update({
                     "busy": True,
                     "kind": "scan",
@@ -583,6 +798,62 @@ class ScannerHandler(BaseHTTPRequestHandler):
 
             threading.Thread(target=run_scan_worker, args=(device, params), daemon=True).start()
             return self.send_json(202, {"status": "started", "params": params})
+
+        if path == "/api/edit":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(min(length, 65536))
+                body = json.loads(raw.decode("utf-8")) if raw else {}
+            except Exception:
+                return self.send_json(400, {"error": "Ungültige JSON-Anfrage."})
+
+            rel_path = str(body.get("rel_path", "")).strip()
+            src_abs = safe_resolve_target(rel_path)
+            if not src_abs or not os.path.isfile(src_abs):
+                return self.send_json(404, {"error": "Quelldatei nicht gefunden."})
+
+            try:
+                rot90 = int(body.get("rot90", 0)) % 360
+                fine_angle = max(-15.0, min(15.0, float(body.get("fine_angle", 0.0))))
+                cx = max(0.0, min(0.95, float(body.get("crop_x", 0.0))))
+                cy = max(0.0, min(0.95, float(body.get("crop_y", 0.0))))
+                cw = max(0.05, min(1.0 - cx, float(body.get("crop_w", 1.0))))
+                ch = max(0.05, min(1.0 - cy, float(body.get("crop_h", 1.0))))
+            except Exception:
+                return self.send_json(400, {"error": "Ungültige Bearbeitungsparameter."})
+
+            if rot90 not in ALLOWED_ROTATIONS:
+                return self.send_json(400, {"error": "Ungültige 90°-Drehung."})
+
+            params = {
+                "rel_path": rel_path,
+                "rot90": rot90,
+                "fine_angle": round(fine_angle, 2),
+                "crop_x": cx,
+                "crop_y": cy,
+                "crop_w": cw,
+                "crop_h": ch,
+                "overwrite": bool(body.get("overwrite", False)),
+                "make_preview_jpg": bool(body.get("make_preview_jpg", True)),
+            }
+
+            with state_lock:
+                if job_state["busy"]:
+                    return self.send_json(409, {"error": "Es läuft bereits ein Vorgang."})
+                job_state.update({
+                    "busy": True,
+                    "kind": "edit",
+                    "stage": "processing",
+                    "message": "Starte Bildbearbeitung (volle Farbtiefe)...",
+                    "started_at": time.time(),
+                    "finished_at": None,
+                    "error": None,
+                    "result": None,
+                    "params": params,
+                })
+
+            threading.Thread(target=run_edit_worker, args=(params,), daemon=True).start()
+            return self.send_json(202, {"status": "started"})
 
         self.send_json(404, {"error": "Not found"})
 

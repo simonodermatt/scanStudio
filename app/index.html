@@ -51,9 +51,7 @@
   }
   .link-btn:hover { border-color: var(--accent2); }
 
-  .tabs {
-    display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
-  }
+  .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
   .tab {
     flex: 1; min-width: 240px; cursor: pointer; border: 1px solid var(--border);
     background: var(--card); color: var(--text); border-radius: var(--radius);
@@ -66,9 +64,7 @@
 
   .panel { display: none; }
   .panel.active { display: grid; grid-template-columns: 1fr 370px; gap: 18px; align-items: start; }
-  @media (max-width: 860px) {
-    .panel.active { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 860px) { .panel.active { grid-template-columns: 1fr; } }
 
   .card {
     background: var(--card); border: 1px solid var(--border);
@@ -83,18 +79,20 @@
     background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); color: #bfdbfe;
   }
 
-  .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
   .preset-btn {
     cursor: pointer; padding: 10px 8px; border-radius: 10px; text-align: center;
     background: var(--card2); border: 1px solid var(--border); color: var(--text);
-    font-size: 0.86rem; font-weight: 600; transition: 0.12s;
+    font-size: 0.85rem; font-weight: 600; transition: 0.12s;
   }
   .preset-btn small { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
   .preset-btn.selected { border-color: var(--accent); background: rgba(245, 158, 11, 0.16); color: #fff; }
-  .preset-btn.selected-blue { border-color: var(--accent2); background: rgba(59, 130, 246, 0.18); color: #fff; }
+  .preset-btn:hover { border-color: var(--accent2); }
 
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
   .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr 1fr; } }
   label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
   input[type="text"], input[type="number"], select {
     width: 100%; padding: 9px 10px; border-radius: 9px;
@@ -102,7 +100,7 @@
     font-size: 0.92rem;
   }
   .field { margin-bottom: 12px; }
-  .chk { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--text); cursor: pointer; margin: 10px 0 14px; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 0.87rem; color: var(--text); cursor: pointer; margin: 10px 0 14px; }
   .chk input { width: 17px; height: 17px; accent-color: var(--accent); }
 
   .est {
@@ -128,9 +126,7 @@
   .btn-sec:hover:not(:disabled) { border-color: var(--accent2); }
 
   /* Visual Scanner Bed & Interactive Crop */
-  .bed-wrap {
-    display: flex; flex-direction: column; align-items: center;
-  }
+  .bed-wrap { display: flex; flex-direction: column; align-items: center; }
   .bed-stage {
     position: relative;
     width: 100%;
@@ -143,9 +139,7 @@
     user-select: none;
     touch-action: none;
   }
-  .bed-stage img {
-    width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none;
-  }
+  .bed-stage img { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
   .bed-placeholder {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; color: var(--muted);
@@ -159,8 +153,8 @@
   .crop-box {
     position: absolute;
     border: 2px solid var(--accent2);
-    background: rgba(59, 130, 246, 0.16);
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.48);
+    background: rgba(59, 130, 246, 0.14);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52);
     cursor: move;
     z-index: 3;
   }
@@ -168,6 +162,13 @@
     border-color: var(--accent);
     background: rgba(245, 158, 11, 0.16);
     cursor: default;
+  }
+  .crop-grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.28) 1px, transparent 1px);
+    background-size: 33.333% 33.333%;
   }
   .crop-label {
     position: absolute; bottom: 4px; right: 6px; font-size: 0.74rem; font-weight: 700;
@@ -205,10 +206,53 @@
   .hist-verified { color: #86efac !important; font-weight: 600; }
   .hist-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .small-btn {
-    padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
     text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border);
   }
   .small-btn:hover { border-color: var(--accent2); }
+  .small-btn.edit-btn { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+  .small-btn.edit-btn:hover { border-color: var(--accent); background: rgba(245, 158, 11, 0.12); }
+
+  /* EDIT MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(5, 8, 12, 0.82);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 100; overflow-y: auto;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 960px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    max-height: 94vh; overflow-y: auto;
+  }
+  .modal-hdr {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .modal-hdr h3 { margin: 0; font-size: 1.05rem; word-break: break-all; }
+  .modal-body {
+    display: grid; grid-template-columns: 1fr 310px; gap: 18px; align-items: start;
+  }
+  @media (max-width: 820px) { .modal-body { grid-template-columns: 1fr; } }
+  .edit-canvas-wrap {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #090d12; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; min-height: 360px;
+  }
+  .edit-stage {
+    position: relative; display: inline-block; max-width: 100%;
+    overflow: hidden; user-select: none; touch-action: none;
+    border: 1px solid #334155; background: #000;
+  }
+  .edit-stage canvas { display: block; max-width: 100%; max-height: 62vh; width: auto; height: auto; pointer-events: none; }
+  .angle-row { display: flex; align-items: center; gap: 8px; }
+  .angle-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .mini-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .mini-btn {
+    cursor: pointer; padding: 8px 6px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    background: var(--card2); color: var(--text); border: 1px solid var(--border); text-align: center;
+  }
+  .mini-btn:hover { border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -216,7 +260,7 @@
   <header>
     <div class="brand">
       <h1>Canon LiDE 400 · Scan-Studio</h1>
-      <small>Echtes 48-Bit Roh-TIFF &amp; Ausschnitt-Scan direkt ins Kunst-Archiv</small>
+      <small>Echtes 48-Bit Roh-TIFF, verlustfreies Drehen &amp; Ausschnitt-Scan direkt ins Kunst-Archiv</small>
     </div>
     <div class="hdr-right">
       <div class="badge" id="scannerBadge" title="Klicken zum Aktualisieren" style="cursor:pointer" onclick="pollStatus(true)">
@@ -244,15 +288,15 @@
     <div class="card">
       <h2>☀️ Solarografie-Direktscan</h2>
       <div class="notice">
-        <strong>Kein belichtender Vorscan:</strong> Papier einfach bündig an der <strong>oberen linken Scanner-Ecke (0, 0 mm)</strong> anlegen, Format wählen und direkt starten. Das TIFF wird 1:1 unverändert direkt vom Scanner gespeichert.
+        <strong>Kein belichtender Vorscan:</strong> Papier bündig an der <strong>oberen linken Scanner-Ecke (0, 0 mm)</strong> anlegen, Format wählen und starten. Das 48-Bit-TIFF bleibt 100 % verlustfrei (auch mit 90°/180°-Drehung).
       </div>
 
       <label>Papier- / Dosenformat (ab Ecke oben links)</label>
       <div class="presets" id="solarPresets">
-        <button class="preset-btn" data-w="100" data-h="150" onclick="setSolarPreset(100,150,this)">10 × 15 cm<small>100 × 150 mm</small></button>
-        <button class="preset-btn selected" data-w="130" data-h="180" onclick="setSolarPreset(130,180,this)">13 × 18 cm<small>130 × 180 mm</small></button>
-        <button class="preset-btn" data-w="148" data-h="210" onclick="setSolarPreset(148,210,this)">DIN A5<small>148 × 210 mm</small></button>
-        <button class="preset-btn" data-w="216" data-h="297" onclick="setSolarPreset(216,297,this)">DIN A4 voll<small>216 × 297 mm</small></button>
+        <button class="preset-btn" onclick="setSolarPreset(100,150,this)">10 × 15 cm<small>100 × 150 mm</small></button>
+        <button class="preset-btn selected" onclick="setSolarPreset(130,180,this)">13 × 18 cm<small>130 × 180 mm</small></button>
+        <button class="preset-btn" onclick="setSolarPreset(148,210,this)">DIN A5<small>148 × 210 mm</small></button>
+        <button class="preset-btn" onclick="setSolarPreset(216,297,this)">DIN A4 voll<small>216 × 297 mm</small></button>
       </div>
 
       <div class="grid4 field">
@@ -262,20 +306,29 @@
         <div><label>Höhe (mm)</label><input type="number" id="sY" value="180" min="10" max="297" step="1" oninput="updateSolarUI()"></div>
       </div>
 
-      <div class="grid2 field">
+      <div class="grid3 field">
         <div>
           <label>Auflösung (DPI)</label>
           <select id="sDpi" onchange="updateSolarUI()">
             <option value="600">600 DPI</option>
-            <option value="1200" selected>1200 DPI (Empfohlen)</option>
-            <option value="2400">2400 DPI (sehr groß)</option>
+            <option value="1200" selected>1200 DPI</option>
+            <option value="2400">2400 DPI</option>
           </select>
         </div>
         <div>
           <label>Farbtiefe</label>
           <select id="sMode" onchange="updateSolarUI()">
-            <option value="48 bits color" selected>48-Bit Farbe (3 × 16 Bit)</option>
-            <option value="16 bits gray">16-Bit Graustufen</option>
+            <option value="48 bits color" selected>48-Bit Farbe</option>
+            <option value="16 bits gray">16-Bit Grau</option>
+          </select>
+        </div>
+        <div>
+          <label>Drehung (verlustfrei)</label>
+          <select id="sRot">
+            <option value="0" selected>0° (wie aufgelegt)</option>
+            <option value="90">90° rechts (↻)</option>
+            <option value="180">180° (auf dem Kopf)</option>
+            <option value="270">90° links (↺)</option>
           </select>
         </div>
       </div>
@@ -293,7 +346,7 @@
 
       <label class="chk">
         <input type="checkbox" id="sPreviewJpg" checked>
-        <span>Zusätzlich kleine Browser-Vorschau (<code>_preview.jpg</code>) neben dem unveränderten 48-Bit-TIFF speichern</span>
+        <span>Zusätzlich kleine Browser-Vorschau (<code>_preview.jpg</code>) für FileBrowser speichern</span>
       </label>
 
       <div class="est">
@@ -358,7 +411,7 @@
     <div class="card">
       <h2>🖼️ Scan-Einstellungen</h2>
       <div class="notice blue">
-        Ziehe im Vorschaubild den blauen Rahmen (oder die 4 Ecken), um deinen exakten Ausschnitt festzulegen.
+        Ziehe im Vorschaubild den blauen Rahmen (oder die 4 Ecken). Nach dem Scan kannst du das Bild über <strong>„✂️ Drehen / Zuschneiden“</strong> auch fein begradigen!
       </div>
 
       <div class="grid4 field">
@@ -373,16 +426,16 @@
           <label>Auflösung (DPI)</label>
           <select id="nDpi" onchange="updateNormalEstimate()">
             <option value="150">150 DPI (Entwurf)</option>
-            <option value="300" selected>300 DPI (Standard / Foto)</option>
-            <option value="600">600 DPI (Hohe Details)</option>
-            <option value="1200">1200 DPI (Archiv)</option>
+            <option value="300">300 DPI (Standard)</option>
+            <option value="600" selected>600 DPI (Empfohlen für Print)</option>
+            <option value="1200">1200 DPI (Archiv / Poster)</option>
           </select>
         </div>
         <div>
           <label>Farbmodus</label>
           <select id="nMode" onchange="updateNormalEstimate()">
             <option value="Color" selected>Farbe (24-Bit)</option>
-            <option value="48 bits color">48-Bit Farbe (Archiv)</option>
+            <option value="48 bits color">48-Bit Farbe (Archiv/Print)</option>
             <option value="Gray">Graustufen (8-Bit)</option>
             <option value="16 bits gray">Graustufen (16-Bit)</option>
             <option value="Lineart">Schwarz-Weiß (Strich)</option>
@@ -390,13 +443,22 @@
         </div>
       </div>
 
-      <div class="grid2 field">
+      <div class="grid3 field">
         <div>
           <label>Dateiformat</label>
           <select id="nFmt" onchange="updateNormalEstimate()">
             <option value="tiff" selected>TIFF (verlustfrei)</option>
             <option value="png">PNG (verlustfrei)</option>
-            <option value="jpeg">JPEG (kompakt, 8-Bit)</option>
+            <option value="jpeg">JPEG (kompakt)</option>
+          </select>
+        </div>
+        <div>
+          <label>Drehung</label>
+          <select id="nRot">
+            <option value="0" selected>0°</option>
+            <option value="90">90° rechts (↻)</option>
+            <option value="180">180°</option>
+            <option value="270">90° links (↺)</option>
           </select>
         </div>
         <div>
@@ -417,7 +479,7 @@
 
       <div class="est">
         <span>Ausschnitt: <strong id="nDimsTxt">216 × 297 mm</strong></span>
-        <span>Geschätzt: <strong id="nSizeTxt">~26 MB</strong></span>
+        <span>Geschätzt: <strong id="nSizeTxt">~102 MB</strong></span>
       </div>
 
       <button class="btn btn-blue" id="btnNormalScan" onclick="startNormalScan()">
@@ -442,6 +504,74 @@
       <div style="color:var(--muted);font-size:0.88rem">Noch keine Scans über diese Oberfläche durchgeführt.</div>
     </div>
   </section>
+</div>
+
+<!-- POST-SCAN ROTATE / STRAIGHTEN / CROP MODAL -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3 id="editTitle">✂️ Drehen &amp; Zuschneiden</h3>
+      <button class="small-btn" onclick="closeEditModal()">✕ Schließen</button>
+    </div>
+    <div class="modal-body">
+      <div class="edit-canvas-wrap">
+        <div id="editLoading" style="color:var(--muted);font-size:0.9rem">Lade Vorschau...</div>
+        <div class="edit-stage" id="editStage" style="display:none">
+          <canvas id="editCanvas"></canvas>
+          <div class="crop-box" id="editCropBox">
+            <div class="crop-grid"></div>
+            <div class="handle nw" data-eh="nw"></div>
+            <div class="handle ne" data-eh="ne"></div>
+            <div class="handle sw" data-eh="sw"></div>
+            <div class="handle se" data-eh="se"></div>
+            <div class="crop-label" id="editCropLbl">100 %</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label>90°-Drehung (verlustfrei)</label>
+        <div class="mini-btns">
+          <button class="mini-btn" onclick="editAddRot(-90)">↺ 90°</button>
+          <button class="mini-btn" onclick="editAddRot(90)">↻ 90°</button>
+          <button class="mini-btn" onclick="editAddRot(180)">180°</button>
+          <button class="mini-btn" onclick="editResetAll()">Reset</button>
+        </div>
+
+        <div class="field">
+          <label>Fein-Begradigen: <strong id="editAngleVal" style="color:var(--text)">0.0°</strong> (nutze das Gitter im Bild)</label>
+          <div class="angle-row">
+            <button class="mini-btn" style="padding:6px 9px" onclick="editNudgeAngle(-0.5)">-0.5°</button>
+            <input type="range" id="editAngleSlider" min="-15" max="15" step="0.1" value="0" oninput="editSetAngle(this.value)">
+            <button class="mini-btn" style="padding:6px 9px" onclick="editNudgeAngle(0.5)">+0.5°</button>
+          </div>
+        </div>
+
+        <div class="field" style="display:flex;gap:8px">
+          <button class="mini-btn" style="flex:1" onclick="editResetCrop()">Ganzes Bild</button>
+          <button class="mini-btn" style="flex:1" onclick="editSetAngle(0)">Winkel 0°</button>
+        </div>
+
+        <label class="chk" id="editPrevWrap">
+          <input type="checkbox" id="editPreviewJpg" checked>
+          <span><code>_preview.jpg</code> für FileBrowser erstellen</span>
+        </label>
+
+        <label class="chk">
+          <input type="checkbox" id="editOverwrite">
+          <span>Original überschreiben <small style="color:var(--muted)">(aus = sichere <code>_edited</code>-Kopie)</small></span>
+        </label>
+
+        <div class="notice" style="font-size:0.8rem;margin-bottom:12px">
+          Wird serverseitig per <strong>libvips</strong> auf das <strong>volle Original (inkl. 48-Bit TIFF)</strong> angewendet — ohne Herunterrechnen!
+        </div>
+
+        <button class="btn btn-solar" id="btnApplyEdit" onclick="applyEdit()">
+          ✓ In voller Farbtiefe speichern
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -563,7 +693,6 @@ function updateNormalEstimate() {
   document.getElementById("nPreviewWrap").style.display = (fmt === "tiff") ? "flex" : "none";
 }
 
-// Interactive mouse + touch crop dragging
 (function initCropInteraction() {
   const stage = document.getElementById("normalStage");
   const box = document.getElementById("cropBox");
@@ -582,13 +711,9 @@ function updateNormalEstimate() {
     stage.setPointerCapture(e.pointerId);
     const p = toMm(e.clientX, e.clientY);
     const handle = e.target.dataset && e.target.dataset.h;
-    if (handle) {
-      drag = { type: handle, start: p, orig: { ...state.crop } };
-    } else if (e.target === box) {
-      drag = { type: "move", start: p, orig: { ...state.crop } };
-    } else {
-      drag = { type: "new", start: p };
-    }
+    if (handle) drag = { type: handle, start: p, orig: { ...state.crop } };
+    else if (e.target === box) drag = { type: "move", start: p, orig: { ...state.crop } };
+    else drag = { type: "new", start: p };
   });
 
   stage.addEventListener("pointermove", (e) => {
@@ -601,10 +726,8 @@ function updateNormalEstimate() {
       const y = Math.max(10, Math.abs(p.y - drag.start.y));
       setCropMm(l, t, Math.min(x, BED_W - l), Math.min(y, BED_H - t));
     } else if (drag.type === "move") {
-      const dx = p.x - drag.start.x;
-      const dy = p.y - drag.start.y;
-      const l = clamp(drag.orig.l + dx, 0, BED_W - drag.orig.x);
-      const t = clamp(drag.orig.t + dy, 0, BED_H - drag.orig.y);
+      const l = clamp(drag.orig.l + (p.x - drag.start.x), 0, BED_W - drag.orig.x);
+      const t = clamp(drag.orig.t + (p.y - drag.start.y), 0, BED_H - drag.orig.y);
       setCropMm(l, t, drag.orig.x, drag.orig.y);
     } else {
       let { l, t, x, y } = drag.orig;
@@ -621,6 +744,201 @@ function updateNormalEstimate() {
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
 })();
+
+/* ---- POST-SCAN EDIT MODAL (ROTATE / STRAIGHTEN / CROP) ---- */
+let editState = {
+  relPath: null,
+  isTiff: true,
+  img: null,
+  rot90: 0,
+  fineAngle: 0,
+  crop: { x: 0, y: 0, w: 1, h: 1 } // normalized 0..1 on rotated canvas
+};
+
+function openEditModal(relPath, filename) {
+  editState.relPath = relPath;
+  editState.isTiff = /\.tiff?$/i.test(relPath);
+  editState.rot90 = 0;
+  editState.fineAngle = 0;
+  editState.crop = { x: 0, y: 0, w: 1, h: 1 };
+  editState.img = null;
+
+  document.getElementById("editTitle").textContent = "✂️ Drehen & Zuschneiden: " + filename;
+  document.getElementById("editAngleSlider").value = 0;
+  document.getElementById("editAngleVal").textContent = "0.0°";
+  document.getElementById("editOverwrite").checked = false;
+  document.getElementById("editPreviewJpg").checked = true;
+  document.getElementById("editPrevWrap").style.display = editState.isTiff ? "flex" : "none";
+  document.getElementById("editLoading").style.display = "block";
+  document.getElementById("editLoading").textContent = "Lade Vorschau...";
+  document.getElementById("editStage").style.display = "none";
+  document.getElementById("editModal").classList.add("open");
+
+  const img = new Image();
+  img.onload = () => {
+    editState.img = img;
+    document.getElementById("editLoading").style.display = "none";
+    document.getElementById("editStage").style.display = "inline-block";
+    renderEditCanvas();
+  };
+  img.onerror = () => {
+    document.getElementById("editLoading").textContent = "Fehler beim Laden der Vorschau.";
+  };
+  img.src = "/api/thumb?path=" + encodeURIComponent(relPath) + "&t=" + Date.now();
+}
+
+function closeEditModal() {
+  document.getElementById("editModal").classList.remove("open");
+}
+
+function editAddRot(delta) {
+  editState.rot90 = (editState.rot90 + delta + 360) % 360;
+  editState.crop = { x: 0, y: 0, w: 1, h: 1 };
+  renderEditCanvas();
+}
+
+function editSetAngle(val) {
+  const a = clamp(parseFloat(val) || 0, -15, 15);
+  editState.fineAngle = Math.round(a * 10) / 10;
+  document.getElementById("editAngleSlider").value = editState.fineAngle;
+  document.getElementById("editAngleVal").textContent = (editState.fineAngle > 0 ? "+" : "") + editState.fineAngle.toFixed(1) + "°";
+  renderEditCanvas();
+}
+
+function editNudgeAngle(d) { editSetAngle(editState.fineAngle + d); }
+
+function editResetCrop() {
+  editState.crop = { x: 0, y: 0, w: 1, h: 1 };
+  renderEditCropBox();
+}
+
+function editResetAll() {
+  editState.rot90 = 0;
+  editState.fineAngle = 0;
+  editState.crop = { x: 0, y: 0, w: 1, h: 1 };
+  document.getElementById("editAngleSlider").value = 0;
+  document.getElementById("editAngleVal").textContent = "0.0°";
+  renderEditCanvas();
+}
+
+function renderEditCanvas() {
+  if (!editState.img) return;
+  const img = editState.img;
+  const swap = (editState.rot90 === 90 || editState.rot90 === 270);
+  const w0 = swap ? img.naturalHeight : img.naturalWidth;
+  const h0 = swap ? img.naturalWidth : img.naturalHeight;
+
+  const radFine = editState.fineAngle * Math.PI / 180;
+  const cos = Math.abs(Math.cos(radFine));
+  const sin = Math.abs(Math.sin(radFine));
+  // Matches exact libvips rotate bounding box!
+  const outW = Math.round(w0 * cos + h0 * sin);
+  const outH = Math.round(w0 * sin + h0 * cos);
+
+  // Scale canvas display smoothly up to 900px max side
+  const scale = Math.min(1, 900 / Math.max(outW, outH));
+  const cw = Math.max(10, Math.round(outW * scale));
+  const ch = Math.max(10, Math.round(outH * scale));
+
+  const canvas = document.getElementById("editCanvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.save();
+  ctx.translate(cw / 2, ch / 2);
+  ctx.rotate((editState.rot90 + editState.fineAngle) * Math.PI / 180);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+
+  renderEditCropBox();
+}
+
+function renderEditCropBox() {
+  const { x, y, w, h } = editState.crop;
+  const box = document.getElementById("editCropBox");
+  box.style.left = (x * 100) + "%";
+  box.style.top = (y * 100) + "%";
+  box.style.width = (w * 100) + "%";
+  box.style.height = (h * 100) + "%";
+  document.getElementById("editCropLbl").textContent = `${Math.round(w * 100)}% × ${Math.round(h * 100)}%`;
+}
+
+(function initEditCropInteraction() {
+  const stage = document.getElementById("editStage");
+  const box = document.getElementById("editCropBox");
+  let drag = null;
+
+  function toNorm(clientX, clientY) {
+    const r = stage.getBoundingClientRect();
+    return {
+      x: clamp((clientX - r.left) / r.width, 0, 1),
+      y: clamp((clientY - r.top) / r.height, 0, 1)
+    };
+  }
+
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    stage.setPointerCapture(e.pointerId);
+    const p = toNorm(e.clientX, e.clientY);
+    const h = e.target.dataset && e.target.dataset.eh;
+    if (h) drag = { type: h, start: p, orig: { ...editState.crop } };
+    else if (e.target === box || e.target.classList.contains("crop-grid")) drag = { type: "move", start: p, orig: { ...editState.crop } };
+    else drag = { type: "new", start: p };
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const p = toNorm(e.clientX, e.clientY);
+    if (drag.type === "new") {
+      const x = Math.min(drag.start.x, p.x);
+      const y = Math.min(drag.start.y, p.y);
+      const w = Math.max(0.05, Math.abs(p.x - drag.start.x));
+      const h = Math.max(0.05, Math.abs(p.y - drag.start.y));
+      editState.crop = { x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) };
+    } else if (drag.type === "move") {
+      const x = clamp(drag.orig.x + (p.x - drag.start.x), 0, 1 - drag.orig.w);
+      const y = clamp(drag.orig.y + (p.y - drag.start.y), 0, 1 - drag.orig.h);
+      editState.crop = { x, y, w: drag.orig.w, h: drag.orig.h };
+    } else {
+      let { x, y, w, h } = drag.orig;
+      let r = x + w, b = y + h;
+      if (drag.type.includes("w")) x = clamp(p.x, 0, r - 0.05);
+      if (drag.type.includes("e")) r = clamp(p.x, x + 0.05, 1);
+      if (drag.type.includes("n")) y = clamp(p.y, 0, b - 0.05);
+      if (drag.type.includes("s")) b = clamp(p.y, y + 0.05, 1);
+      editState.crop = { x, y, w: r - x, h: b - y };
+    }
+    renderEditCropBox();
+  });
+
+  const endDrag = () => { drag = null; };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+})();
+
+async function applyEdit() {
+  try {
+    await postJson("/api/edit", {
+      rel_path: editState.relPath,
+      rot90: editState.rot90,
+      fine_angle: editState.fineAngle,
+      crop_x: editState.crop.x,
+      crop_y: editState.crop.y,
+      crop_w: editState.crop.w,
+      crop_h: editState.crop.h,
+      overwrite: document.getElementById("editOverwrite").checked,
+      make_preview_jpg: editState.isTiff && document.getElementById("editPreviewJpg").checked
+    });
+    closeEditModal();
+    pollStatus(false);
+  } catch (err) {
+    alert(err.message);
+  }
+}
 
 /* ---- API CALLS ---- */
 async function postJson(url, payload) {
@@ -640,6 +958,7 @@ async function startSolarScan() {
       workflow: "solarografie",
       mode: document.getElementById("sMode").value,
       resolution: parseInt(document.getElementById("sDpi").value, 10),
+      rotation: parseInt(document.getElementById("sRot").value, 10),
       format: "tiff",
       l: parseFloat(document.getElementById("sL").value) || 0,
       t: parseFloat(document.getElementById("sT").value) || 0,
@@ -650,18 +969,14 @@ async function startSolarScan() {
       make_preview_jpg: document.getElementById("sPreviewJpg").checked
     });
     pollStatus(false);
-  } catch (err) {
-    alert(err.message);
-  }
+  } catch (err) { alert(err.message); }
 }
 
 async function startPreview() {
   try {
     await postJson("/api/preview", {});
     pollStatus(false);
-  } catch (err) {
-    alert(err.message);
-  }
+  } catch (err) { alert(err.message); }
 }
 
 async function startNormalScan() {
@@ -670,6 +985,7 @@ async function startNormalScan() {
       workflow: "normal",
       mode: document.getElementById("nMode").value,
       resolution: parseInt(document.getElementById("nDpi").value, 10),
+      rotation: parseInt(document.getElementById("nRot").value, 10),
       format: document.getElementById("nFmt").value,
       l: state.crop.l,
       t: state.crop.t,
@@ -680,9 +996,7 @@ async function startNormalScan() {
       make_preview_jpg: (document.getElementById("nFmt").value === "tiff" && document.getElementById("nPreviewJpg").checked)
     });
     pollStatus(false);
-  } catch (err) {
-    alert(err.message);
-  }
+  } catch (err) { alert(err.message); }
 }
 
 function populateFolders(folders) {
@@ -702,6 +1016,10 @@ function populateFolders(folders) {
   state.foldersLoaded = true;
 }
 
+function escAttr(s) {
+  return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
 function renderHistory(items) {
   const el = document.getElementById("historyList");
   if (!items || items.length === 0) {
@@ -710,19 +1028,22 @@ function renderHistory(items) {
   }
   el.innerHTML = items.map((it) => {
     const v = it.verified || {};
-    const verTxt = v.summary ? `✓ ${v.summary}${v.width_px ? ` · ${v.width_px}×${v.height_px} px` : ""}` : `${it.mode}`;
+    const verTxt = v.summary ? `✓ ${v.summary}${v.width_px ? ` · ${v.width_px}×${v.height_px} px` : ""}` : `${it.mode}${v.width_px ? ` · ${v.width_px}×${v.height_px} px` : ""}`;
     const fbDir = `${state.filebrowserUrl}/files/Kunst/${encodeURIComponent(it.rel_dir || "").replace(/%2F/g, "/")}`;
     const dlUrl = `/api/download?path=${encodeURIComponent(it.rel_path)}`;
     const prevBtn = it.preview_rel_path
       ? `<a class="small-btn" href="/api/download?path=${encodeURIComponent(it.preview_rel_path)}">🖼️ Vorschau-JPG</a>` : "";
+    const editBtn = it.exists
+      ? `<button class="small-btn edit-btn" onclick="openEditModal('${escAttr(it.rel_path)}', '${escAttr(it.filename)}')">✂️ Drehen / Zuschneiden</button>` : "";
     return `
       <div class="hist-item">
         <div class="hist-meta">
           <strong>${it.filename}</strong>
           <span class="hist-verified">${verTxt}</span>
-          <span> · ${it.resolution} DPI · ${it.dims_mm} · ${fmtSize(it.size_bytes)} · Ordner: <code>${it.rel_dir || "/"}</code> · ${it.timestamp}</span>
+          <span>${it.resolution ? ` · ${it.resolution} DPI` : ""} · ${it.dims_mm} · ${fmtSize(it.size_bytes)} · Ordner: <code>${it.rel_dir || "/"}</code> · ${it.timestamp}</span>
         </div>
         <div class="hist-actions">
+          ${editBtn}
           ${it.exists ? `<a class="small-btn" href="${dlUrl}">⬇️ Download</a>` : `<span style="font-size:0.8rem;color:var(--muted)">Verschoben/gelöscht</span>`}
           ${prevBtn}
           <a class="small-btn" href="${fbDir}" target="_blank">📁 FileBrowser</a>
@@ -737,17 +1058,16 @@ async function pollStatus(forceRefresh) {
     const d = await res.json();
     state.scannerReady = d.scanner_ready;
     state.busy = d.job.busy;
-    state.filebrowserUrl = d.filebrowser_url || state.filebrowserUrl;
+    state.filebrowserUrl = d.filebrowser_url || DEFAULT_FB_URL;
     document.getElementById("fbHeaderLink").href = state.filebrowserUrl;
 
     if (!state.foldersLoaded && d.folders) populateFolders(d.folders);
 
-    // Header badge
     const dot = document.getElementById("scannerDot");
     const txt = document.getElementById("scannerText");
     if (d.job.busy) {
       dot.className = "dot busy";
-      txt.textContent = `Scannt... (${Math.round(d.job.elapsed_sec)} s)`;
+      txt.textContent = (d.job.kind === "edit" ? "Bearbeitet..." : "Scannt...") + ` (${Math.round(d.job.elapsed_sec)} s)`;
     } else if (d.scanner_ready) {
       dot.className = "dot ok";
       txt.textContent = "Canon LiDE 400 bereit";
@@ -756,13 +1076,12 @@ async function pollStatus(forceRefresh) {
       txt.textContent = "Scanner nicht erkannt";
     }
 
-    // Buttons enabled/disabled
-    const dis = d.job.busy || !d.scanner_ready;
-    document.getElementById("btnSolarScan").disabled = dis;
-    document.getElementById("btnNormalScan").disabled = dis;
-    document.getElementById("btnPreview").disabled = dis;
+    const disScan = d.job.busy || !d.scanner_ready;
+    document.getElementById("btnSolarScan").disabled = disScan;
+    document.getElementById("btnNormalScan").disabled = disScan;
+    document.getElementById("btnPreview").disabled = disScan;
+    document.getElementById("btnApplyEdit").disabled = d.job.busy;
 
-    // Preview image
     if (d.job.preview_ts && d.job.preview_ts !== state.lastPreviewTs) {
       state.lastPreviewTs = d.job.preview_ts;
       const img = document.getElementById("previewImg");
@@ -771,7 +1090,6 @@ async function pollStatus(forceRefresh) {
       document.getElementById("previewPlaceholder").style.display = "none";
     }
 
-    // Status banner
     const banner = document.getElementById("statusBanner");
     const bTitle = document.getElementById("bannerTitle");
     const bSub = document.getElementById("bannerSub");
@@ -779,22 +1097,25 @@ async function pollStatus(forceRefresh) {
     if (d.job.busy) {
       banner.className = "status-banner show busy";
       bTitle.textContent = d.job.message;
-      bSub.textContent = `Laufzeit: ${Math.round(d.job.elapsed_sec)} Sekunden – bitte Scanner-Deckel geschlossen lassen.`;
+      bSub.textContent = d.job.kind === "edit"
+        ? `Laufzeit: ${Math.round(d.job.elapsed_sec)} Sekunden – verlustfreie Bearbeitung läuft...`
+        : `Laufzeit: ${Math.round(d.job.elapsed_sec)} Sekunden – bitte Scanner-Deckel geschlossen lassen.`;
       bAct.innerHTML = "";
     } else if (d.job.stage === "error") {
       banner.className = "status-banner show err";
       bTitle.textContent = d.job.message || "Fehler";
       bSub.textContent = d.job.error || "";
       bAct.innerHTML = "";
-    } else if (d.job.stage === "done" && d.job.kind === "scan" && d.job.result) {
+    } else if (d.job.stage === "done" && (d.job.kind === "scan" || d.job.kind === "edit") && d.job.result) {
       const r = d.job.result;
       const v = r.verified || {};
       banner.className = "status-banner show done";
-      bTitle.textContent = `✓ Scan gespeichert: ${r.filename}`;
-      bSub.textContent = `${v.summary ? v.summary + " · " : ""}${r.resolution} DPI · ${fmtSize(r.size_bytes)} · Ziel: Kunst/${r.rel_dir}`;
+      bTitle.textContent = `✓ Gespeichert: ${r.filename}`;
+      bSub.textContent = `${v.summary ? v.summary + " · " : ""}${r.resolution ? r.resolution + " DPI · " : ""}${fmtSize(r.size_bytes)} · Ziel: Kunst/${r.rel_dir}`;
       bAct.innerHTML = `
+        <button class="small-btn edit-btn" onclick="openEditModal('${escAttr(r.rel_path)}', '${escAttr(r.filename)}')">✂️ Drehen / Zuschneiden</button>
         <a class="small-btn" href="/api/download?path=${encodeURIComponent(r.rel_path)}">⬇️ Download</a>
-        <a class="small-btn" href="${state.filebrowserUrl}/files/Kunst/${encodeURIComponent(r.rel_dir || "").replace(/%2F/g, "/")}" target="_blank">📁 In FileBrowser öffnen</a>`;
+        <a class="small-btn" href="${state.filebrowserUrl}/files/Kunst/${encodeURIComponent(r.rel_dir || "").replace(/%2F/g, "/")}" target="_blank">📁 FileBrowser</a>`;
     } else if (d.job.stage === "done" && d.job.kind === "preview") {
       banner.className = "status-banner show done";
       bTitle.textContent = "✓ Vorschau aktualisiert";
@@ -805,9 +1126,7 @@ async function pollStatus(forceRefresh) {
     }
 
     renderHistory(d.history);
-  } catch (e) {
-    // ignore transient poll errors
-  }
+  } catch (e) {}
 }
 
 updateSolarUI();
