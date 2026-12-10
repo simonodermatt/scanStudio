@@ -197,6 +197,35 @@ def get_vips_dimensions(path):
     return int(lines[0]), int(lines[1])
 
 
+def get_vips_info(path):
+    info = {}
+    try:
+        proc = subprocess.run(
+            ["vipsheader", "-f", "width", "-f", "height", "-f", "format", "-f", "bands", path],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if proc.returncode != 0:
+            return info
+        lines = [l.strip() for l in proc.stdout.splitlines() if l.strip()]
+        if len(lines) >= 4:
+            info["width_px"] = int(lines[0])
+            info["height_px"] = int(lines[1])
+            fmt = lines[2].lower()
+            bands = int(lines[3])
+            bps = 16 if "ushort" in fmt else (8 if "uchar" in fmt else 0)
+            info["samples_per_pixel"] = bands
+            if bps:
+                info["bits_per_sample"] = bps
+                total_bits = bps * bands
+                chan = "RGB" if bands == 3 else ("Graustufen" if bands == 1 else f"{bands} Kanäle")
+                info["summary"] = f"{total_bits}-Bit {chan} ({bands}×{bps} Bit)"
+    except Exception:
+        pass
+    return info
+
+
 def sanitize_name(name):
     name = (name or "").strip()
     name = re.sub(r"[^A-Za-z0-9äöüÄÖÜß._ -]+", "_", name)
@@ -520,7 +549,7 @@ def run_edit_worker(params):
         if tmp_out in tmp_files:
             tmp_files.remove(tmp_out)
 
-        verified = parse_tiffinfo(dst_abs) if ext in ("tif", "tiff") else {}
+        verified = parse_tiffinfo(dst_abs) if ext in ("tif", "tiff") else get_vips_info(dst_abs)
         if not verified:
             fw, fh = get_vips_dimensions(dst_abs)
             verified = {"width_px": fw, "height_px": fh}
@@ -833,7 +862,7 @@ class ScannerHandler(BaseHTTPRequestHandler):
                 "crop_y": cy,
                 "crop_w": cw,
                 "crop_h": ch,
-                "overwrite": bool(body.get("overwrite", False)),
+                "overwrite": bool(body.get("overwrite", True)),
                 "make_preview_jpg": bool(body.get("make_preview_jpg", True)),
             }
 

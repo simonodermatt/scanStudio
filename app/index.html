@@ -434,8 +434,8 @@
         <div>
           <label>Farbmodus</label>
           <select id="nMode" onchange="updateNormalEstimate()">
-            <option value="Color" selected>Farbe (24-Bit)</option>
-            <option value="48 bits color">48-Bit Farbe (Archiv/Print)</option>
+            <option value="Color">Farbe (24-Bit)</option>
+            <option value="48 bits color" selected>48-Bit Farbe (Archiv/Print)</option>
             <option value="Gray">Graustufen (8-Bit)</option>
             <option value="16 bits gray">Graustufen (16-Bit)</option>
             <option value="Lineart">Schwarz-Weiß (Strich)</option>
@@ -447,8 +447,8 @@
         <div>
           <label>Dateiformat</label>
           <select id="nFmt" onchange="updateNormalEstimate()">
-            <option value="tiff" selected>TIFF (verlustfrei)</option>
-            <option value="png">PNG (verlustfrei)</option>
+            <option value="png" selected>PNG (verlustfrei)</option>
+            <option value="tiff">TIFF (verlustfrei)</option>
             <option value="jpeg">JPEG (kompakt)</option>
           </select>
         </div>
@@ -558,8 +558,8 @@
         </label>
 
         <label class="chk">
-          <input type="checkbox" id="editOverwrite">
-          <span>Original überschreiben <small style="color:var(--muted)">(aus = sichere <code>_edited</code>-Kopie)</small></span>
+          <input type="checkbox" id="editOverwrite" checked>
+          <span>Bestehende Datei direkt anpassen <small style="color:var(--muted)">(aus = neue <code>_edited</code>-Kopie)</small></span>
         </label>
 
         <div class="notice" style="font-size:0.8rem;margin-bottom:12px">
@@ -766,7 +766,7 @@ function openEditModal(relPath, filename) {
   document.getElementById("editTitle").textContent = "✂️ Drehen & Zuschneiden: " + filename;
   document.getElementById("editAngleSlider").value = 0;
   document.getElementById("editAngleVal").textContent = "0.0°";
-  document.getElementById("editOverwrite").checked = false;
+  document.getElementById("editOverwrite").checked = true;
   document.getElementById("editPreviewJpg").checked = true;
   document.getElementById("editPrevWrap").style.display = editState.isTiff ? "flex" : "none";
   document.getElementById("editLoading").style.display = "block";
